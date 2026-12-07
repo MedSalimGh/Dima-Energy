@@ -1,0 +1,19 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Secrets (NEVER commit real SMTP / WhatsApp API keys)
+.env
+
+# Local SQLite test database (auto-created & seeded on first run)
+dimaenergy.db
+*.db-journal
+
+# OS / Editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

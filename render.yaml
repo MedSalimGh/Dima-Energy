@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: dimaenergy-backend
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+
+  - type: web
+    name: dimaenergy-frontend
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: FLASK_BACKEND_URL
+        value: https://dimaenergy-backend.onrender.com

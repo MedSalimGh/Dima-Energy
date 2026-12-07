@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DimaEnergy — Prototype Complet (Portail Client &amp; Admin)</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+
+  <!-- TOP NAVIGATION -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" onclick="goHome()">
+        <div class="brand-mark">⚡</div>
+        <div style="display:flex;align-items:center;gap:0.45rem;">
+          <span class="brand-name">DimaEnergy</span>
+          <span class="brand-city" id="rolePill">SFAX</span>
+        </div>
+      </a>
+
+      <!-- Dynamic Nav Tabs (changes based on Guest / Client / Admin) -->
+      <nav class="nav-tabs" id="navTabs"></nav>
+
+      <div class="topbar-controls">
+        <button class="icon-btn" id="textSizeBtn" onclick="toggleLargeText()" title="Mode lecture agrandie">A+</button>
+        <button class="icon-btn" onclick="toggleTheme()" title="Mode Clair / Sombre">
+          <span id="themeIcon">🌙</span><span id="themeLabel">Sombre</span>
+        </button>
+        <button class="icon-btn" id="logoutBtn" style="display:none;border-color:var(--danger-border);color:var(--danger);" onclick="doLogout()">
+          Déconnexion
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================================================================
+         PUBLIC VIEW 1: VITRINE SERVICE & AVANTAGES
+         ================================================================== -->
+    <section id="view-public-home" class="view">
+      <div class="hero-card">
+        <div>
+          <div class="eyebrow">Prototype Réel avec Base de Données • Sfax</div>
+          <h1>Zéro achat. Zéro bruit.<br><span style="color:var(--accent);">Zéro coupure STEG.</span></h1>
+          <p class="muted" style="margin-top:0.75rem;font-size:1rem;max-width:540px;">
+            Testez notre prototype complet : créez votre compte client, ajoutez vos équipements, simulez une coupure STEG, recevez la notification WhatsApp/Email pour confirmer l'arrêt d'équipements, et consultez vos factures et la traçabilité.
+          </p>
+          <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1.25rem;">
+            <button class="btn btn-primary" onclick="openAuth('client-login')">👤 Connexion Client</button>
+            <button class="btn btn-outline" onclick="openAuth('client-signup')">✨ Créer un compte Client</button>
+            <button class="btn btn-amber" onclick="openAuth('admin-login')">🛡️ Espace Admin</button>
+          </div>
+        </div>
+        <div class="card" style="margin:0;">
+          <div style="font-weight:800;margin-bottom:0.6rem;">🚀 Scénario réel prêt à tester en 1 minute</div>
+          <ol style="padding-left:1.2rem;font-size:0.88rem;line-height:1.65;" class="muted">
+            <li>Connectez-vous en <strong>Client</strong> (ou créez votre propre compte).</li>
+            <li>Ajoutez vos <strong>équipements</strong> (ex. Chambre froide, Clim) dans la base SQLite.</li>
+            <li>Déclenchez une <strong>coupure STEG</strong> → notification WhatsApp &amp; Email envoyée.</li>
+            <li>Cliquez sur <strong>Approuver l'arrêt</strong> pour économiser la batterie.</li>
+            <li>Générez votre <strong>Facture + Analyse PDF</strong> &amp; téléchargez la <strong>Traçabilité CSV</strong>.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Abonnements mensuels ou annuels (-12%)</div>
+          <h2>4 formules adaptées aux commerces de Sfax</h2>
+        </div>
+      </div>
+      <div class="grid-4" id="publicPlansGrid"></div>
+    </section>
+
+    <!-- ==================================================================
+         PUBLIC VIEW 2: DUAL LOGIN & SIGNUP (NORMAL BATTERY USER vs ADMIN)
+         ================================================================== -->
+    <section id="view-auth" class="view">
+      <div class="auth-wrap">
+        <div class="sec-head" style="margin-bottom:1rem;">
+          <div>
+            <div class="eyebrow">Accès sécurisé • Base SQLite persistante</div>
+            <h2>Portail de Connexion &amp; Inscription</h2>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- CARD A: NORMAL BATTERY USER (LOGIN OR SIGNUP) -->
+          <div class="card" style="border-top:4px solid var(--accent);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;">
+              <h3>👤 Espace Utilisateur Batterie (Client)</h3>
+              <span class="tag tag-teal">Commerce / PME</span>
+            </div>
+
+            <div class="auth-switcher">
+              <button class="auth-switch-btn active" id="swClientLogin" onclick="toggleClientAuthMode('login')">Se connecter</button>
+              <button class="auth-switch-btn" id="swClientSignup" onclick="toggleClientAuthMode('signup')">Créer un compte</button>
+            </div>
+
+            <div class="err-msg" id="clientAuthErr"></div>
+
+            <!-- Client Login Form -->
+            <form id="formClientLogin" onsubmit="submitClientLogin(event)">
+              <label class="form-label">Email professionnel</label>
+              <input class="form-input" type="email" id="clEmail" placeholder="dammak@sfax.tn" required />
+              <label class="form-label">Mot de passe</label>
+              <input class="form-input" type="password" id="clPass" placeholder="••••••••" required />
+              <button class="btn btn-primary" type="submit" style="width:100%;">Se connecter au tableau de bord →</button>
+
+              <div style="margin-top:1rem;padding-top:0.85rem;border-top:1px solid var(--border);">
+                <div class="muted" style="font-size:0.78rem;font-weight:700;">COMPTES DÉMO SFAX (1 CLIC) :</div>
+                <div class="demo-pill-row">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="quickClient('dammak@sfax.tn')">🥐 Pâtisserie Dammak</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="quickClient('omega@sfax.tn')">🏋️ Salle Omega</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="quickClient('borjdhiafa@sfax.tn')">🏨 Hôtel Borj Dhiafa</button>
+                </div>
+              </div>
+            </form>
+
+            <!-- Client Sign Up Form -->
+            <form id="formClientSignup" style="display:none;" onsubmit="submitClientSignup(event)">
+              <div class="grid-2" style="gap:0.65rem;">
+                <div>
+                  <label class="form-label">Votre nom complet</label>
+                  <input class="form-input" id="suName" placeholder="Ex. Ahmed Ben Ali" required />
+                </div>
+                <div>
+                  <label class="form-label">Nom de l'établissement</label>
+                  <input class="form-input" id="suBiz" placeholder="Ex. Café Sfax Centre" required />
+                </div>
+              </div>
+              <div class="grid-2" style="gap:0.65rem;">
+                <div>
+                  <label class="form-label">Type d'activité</label>
+                  <select class="form-select" id="suType">
+                    <option>Pâtisserie / Restaurant</option>
+                    <option>Salle de sport</option>
+                    <option>Hôtel / Maison d'hôtes</option>
+                    <option>Café / Commerce</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Ville</label>
+                  <input class="form-input" id="suCity" value="Sfax" required />
+                </div>
+              </div>
+              <div class="grid-2" style="gap:0.65rem;">
+                <div>
+                  <label class="form-label">Email (pour factures &amp; alertes)</label>
+                  <input class="form-input" type="email" id="suEmail" placeholder="votre@email.com" required />
+                </div>
+                <div>
+                  <label class="form-label">WhatsApp (+216...)</label>
+                  <input class="form-input" id="suPhone" placeholder="+21622000000" value="+216" required />
+                </div>
+              </div>
+              <div class="grid-2" style="gap:0.65rem;">
+                <div>
+                  <label class="form-label">Pack d'abonnement</label>
+                  <select class="form-select" id="suPack">
+                    <option value="essentiel">Pack Essentiel — 520 DT/mois</option>
+                    <option value="pro" selected>Pack Pro ★ — 850 DT/mois</option>
+                    <option value="intense">Pack Intense — 1 280 DT/mois</option>
+                    <option value="dimacare">DimaCare — 165 DT/mois</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Mot de passe</label>
+                  <input class="form-input" type="password" id="suPass" placeholder="Min. 4 caractères" required />
+                </div>
+              </div>
+              <button class="btn btn-primary" type="submit" style="width:100%;">✨ Créer mon compte &amp; configurer mes équipements</button>
+            </form>
+          </div>
+
+          <!-- CARD B: ADMIN LOGIN -->
+          <div class="card" style="border-top:4px solid var(--amber);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;">
+              <h3>🛡️ Espace Administrateur DimaEnergy</h3>
+              <span class="tag tag-amber">Opérations Sfax</span>
+            </div>
+            <p class="muted" style="font-size:0.86rem;margin-bottom:1rem;">
+              Réservé à l'équipe DimaEnergy : supervision de la flotte de batteries à Sfax, déclenchement de tests à distance, envoi des factures/analyses et audit global de traçabilité.
+            </p>
+
+            <div class="err-msg" id="adminAuthErr"></div>
+
+            <form onsubmit="submitAdminLogin(event)">
+              <label class="form-label">Email Administrateur</label>
+              <input class="form-input" type="email" id="adEmail" placeholder="admin@dimaenergy.tn" required />
+              <label class="form-label">Mot de passe Admin</label>
+              <input class="form-input" type="password" id="adPass" placeholder="••••••••" required />
+              <button class="btn btn-amber" type="submit" style="width:100%;">Connexion Administrateur →</button>
+            </form>
+
+            <div style="margin-top:1.1rem;padding:0.9rem;border-radius:12px;background:var(--surface-2);font-size:0.83rem;">
+              <div style="font-weight:700;margin-bottom:0.45rem;">Accès Démo Admin (Jury) :</div>
+              <div class="muted">Email : <code>admin@dimaenergy.tn</code> • Mot de passe : <code>admin123</code></div>
+              <button type="button" class="btn btn-outline btn-sm" style="margin-top:0.6rem;" onclick="quickAdmin()">⚡ Remplir &amp; Connecter Admin</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         CLIENT PORTAL — TAB 1: SUIVI LIVE, SCÉNARIOS RÉELS & MES ÉQUIPEMENTS
+         ================================================================== -->
+    <section id="view-client-live" class="view">
+      <div class="sec-head" style="margin-bottom:1rem;">
+        <div>
+          <div class="eyebrow" id="clPackBadge">CLIENT SFAX</div>
+          <h2 id="clWelcomeTitle">Tableau de bord batterie</h2>
+          <p class="muted" id="clWelcomeSub" style="font-size:0.88rem;"></p>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <button class="btn btn-danger btn-sm" id="btnClOutage" onclick="runScenario('outage')">⚡ Simuler Coupure STEG</button>
+          <button class="btn btn-amber btn-sm" onclick="runScenario('surge')">⚠️ Simuler Surtension 265V</button>
+          <button class="btn btn-outline btn-sm" onclick="runScenario('ai-alert')">🤖 Déclencher Alerte IA</button>
+          <button class="btn btn-primary btn-sm" id="btnClRestore" style="display:none;" onclick="runScenario('restore')">✓ Rétablir STEG</button>
+        </div>
+      </div>
+
+      <!-- Status Banner -->
+      <div class="status-banner" id="clStatusBanner">
+        <div>
+          <div style="font-weight:800;font-size:1.05rem;" id="clBannerTitle">✓ Réseau STEG Normal (230V)</div>
+          <div class="muted" style="font-size:0.86rem;" id="clBannerSub">Batterie chargée et prête à basculer en &lt;20 ms.</div>
+        </div>
+        <span class="tag tag-teal" id="clSmtpTag">Notifications Email &amp; WhatsApp prêtes</span>
+      </div>
+
+      <!-- PENDING APPROVAL REQUESTS (REAL OUTAGE / AI TURN-OFF APPROVALS!) -->
+      <div id="clPendingApprovalsWrap" style="display:none;margin-bottom:1.25rem;">
+        <h3 style="margin-bottom:0.6rem;color:var(--amber);">🔔 Action requise — Approbation d'arrêt d'équipements (Envoyée sur WhatsApp &amp; Email)</h3>
+        <div id="clPendingApprovalsList"></div>
+      </div>
+
+      <!-- 4 Live KPIs -->
+      <div class="grid-4" style="margin-bottom:1.25rem;">
+        <div class="card">
+          <div class="kpi-label">Charge Active</div>
+          <div class="kpi-val" id="clKw">0 kW</div>
+          <div class="muted" style="font-size:0.78rem;" id="clKwDetail">Vitaux : 0 kW</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Batterie LiFePO4</div>
+          <div class="kpi-val" style="color:var(--accent);" id="clBatPct">94%</div>
+          <div class="muted" style="font-size:0.78rem;" id="clAutonomy">Autonomie : 2h 00</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Coupures / Surtensions</div>
+          <div class="kpi-val" style="color:var(--amber);" id="clProtCount">0 / 0</div>
+          <div class="muted" style="font-size:0.78rem;">Franchies / Bloquées (0 panne)</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Économies IA cumulées</div>
+          <div class="kpi-val" style="color:var(--accent);" id="clAiSave">+0 DT</div>
+          <div class="muted" style="font-size:0.78rem;">Validées par vos arrêts</div>
+        </div>
+      </div>
+
+      <!-- EQUIPMENTS MANAGEMENT (ADD + LIVE TOGGLE + DELETE) -->
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;">
+            <h3>🔌 Mes équipements connectés</h3>
+            <span class="muted" style="font-size:0.8rem;">Enregistrés en SQLite</span>
+          </div>
+          <div id="clEquipmentsList"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:0.3rem;">➕ Ajouter un équipement</h3>
+          <p class="muted" style="font-size:0.84rem;margin-bottom:0.9rem;">
+            Ajoutez vos appareils (chambre froide, vitrine, climatiseur, tapis cardio...). Les équipements <strong>Non-prioritaires</strong> seront proposés à l'arrêt lors d'une coupure STEG pour prolonger votre autonomie.
+          </p>
+          <form onsubmit="addEquipment(event)">
+            <label class="form-label">Nom de l'équipement</label>
+            <input class="form-input" id="eqName" placeholder="Ex. Congélateur Pâtisserie #2" required />
+            <div class="grid-2" style="gap:0.65rem;">
+              <div>
+                <label class="form-label">Catégorie</label>
+                <select class="form-select" id="eqCat">
+                  <option>Froid</option>
+                  <option>Climatisation</option>
+                  <option>Caisse/IT</option>
+                  <option>Cardio</option>
+                  <option>Éclairage</option>
+                  <option>Autre</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Puissance (kW)</label>
+                <input class="form-input" type="number" step="0.1" min="0.1" max="30" id="eqKw" value="1.5" required />
+              </div>
+            </div>
+            <label class="form-label">Priorité en cas de coupure STEG</label>
+            <select class="form-select" id="eqVital">
+              <option value="1">✅ Circuit Vital (toujours protégé ON)</option>
+              <option value="0">⚡ Non-prioritaire (délestable sur approbation pour économiser)</option>
+            </select>
+            <button class="btn btn-primary" type="submit" style="width:100%;">Enregistrer dans mon armoire DimaEnergy</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         CLIENT PORTAL — TAB 2: CENTRE NOTIFICATIONS WHATSAPP & EMAIL
+         ================================================================== -->
+    <section id="view-client-notifs" class="view">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Preuve de réception réelle</div>
+          <h2>Centre Notifications WhatsApp &amp; Email</h2>
+          <p class="muted" style="font-size:0.88rem;">Chaque coupure, demande d'approbation d'arrêt et facture est journalisée ici avec un lien direct vers votre vrai WhatsApp et votre email.</p>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="loadClientDashboard()">↻ Actualiser</button>
+      </div>
+      <div id="clNotifsList"></div>
+    </section>
+
+    <!-- ==================================================================
+         CLIENT PORTAL — TAB 3: FACTURES & RAPPORTS D'ANALYSE
+         ================================================================== -->
+    <section id="view-client-invoices" class="view">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Facturation &amp; Analyse mensuelle</div>
+          <h2>Mes Factures &amp; Rapports d'Économies</h2>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="generateClientInvoice()">📄 Générer &amp; Envoyer Facture + Analyse (Email &amp; WhatsApp)</button>
+      </div>
+      <div class="card tbl-wrap">
+        <table class="data-tbl">
+          <thead>
+            <tr>
+              <th>N° Facture</th><th>Période</th><th>Abonnement</th><th>Montant TTC</th><th>Coupures / Surtensions</th><th>Économies IA</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="clInvoicesTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         CLIENT PORTAL — TAB 4: ESTIMATEUR IA & MON PROFIL / PACK
+         ================================================================== -->
+    <section id="view-client-ai" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <h3>🤖 Estimateur IA de Gain Annuel</h3>
+          <p class="muted" style="font-size:0.84rem;margin-bottom:1rem;">Estimez le retour sur investissement selon votre facture STEG et vos coupures.</p>
+          <label class="form-label">Facture STEG mensuelle : <strong id="aiBillLbl">2 200 DT</strong></label>
+          <input type="range" id="aiBillIn" min="500" max="6000" step="100" value="2200" oninput="calcAiGain()" />
+          <label class="form-label">Équipements critiques : <strong id="aiEqLbl">5</strong></label>
+          <input type="range" id="aiEqIn" min="2" max="12" step="1" value="5" oninput="calcAiGain()" />
+          <label class="form-label">Coupures / surtensions / an : <strong id="aiCutLbl">8</strong></label>
+          <input type="range" id="aiCutIn" min="2" max="20" step="1" value="8" oninput="calcAiGain()" />
+          <div class="ai-box">
+            <div style="font-size:0.75rem;font-weight:800;color:#fbbf24;">ESTIMATION DIMAAI</div>
+            <div style="font-size:2rem;font-weight:800;color:#2dd4bf;margin:0.3rem 0;" id="aiGainOut">9 720 DT / an</div>
+            <div style="font-size:0.86rem;color:#cbd5e1;" id="aiBreakOut">Économie facture + pertes évitées</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>⚙️ Mon Abonnement &amp; Coordonnées WhatsApp</h3>
+          <p class="muted" style="font-size:0.84rem;margin-bottom:1rem;">Mettez à jour votre numéro WhatsApp réel pour recevoir les liens d'approbation sur votre téléphone !</p>
+          <form onsubmit="updateProfile(event)">
+            <label class="form-label">Numéro WhatsApp réel (+216...)</label>
+            <input class="form-input" id="profPhone" required />
+            <label class="form-label">Pack d'abonnement</label>
+            <select class="form-select" id="profPack">
+              <option value="dimacare">DimaCare (165 / 190 DT)</option>
+              <option value="essentiel">Pack Essentiel 5 kW / 5 kWh (520 / 590 DT)</option>
+              <option value="pro">Pack Pro 8 kW / 10 kWh (850 / 950 DT)</option>
+              <option value="intense">Pack Intense 12 kW / 15 kWh (1 280 / 1 450 DT)</option>
+            </select>
+            <label class="form-label">Facturation</label>
+            <select class="form-select" id="profCycle">
+              <option value="annual">Annuelle (-12%)</option>
+              <option value="monthly">Mensuelle</option>
+            </select>
+            <button class="btn btn-primary" type="submit" style="width:100%;">Enregistrer mes paramètres</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         CLIENT PORTAL — TAB 5: TRAÇABILITÉ COMPLÈTE (AUDIT LOG + CSV)
+         ================================================================== -->
+    <section id="view-client-trace" class="view">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Audit &amp; Conformité</div>
+          <h2>Journal de Traçabilité Complet</h2>
+          <p class="muted" style="font-size:0.86rem;">Chaque coupure, envoi WhatsApp/Email, approbation d'arrêt et facture est horodaté dans la base de données.</p>
+        </div>
+        <a class="btn btn-primary btn-sm" href="/api/traceability/export">⬇ Exporter Traçabilité (CSV)</a>
+      </div>
+      <div class="card tbl-wrap">
+        <table class="data-tbl">
+          <thead>
+            <tr><th>Date &amp; Heure</th><th>Événement</th><th>Acteur</th><th>Canal</th><th>Résumé détaillé</th></tr>
+          </thead>
+          <tbody id="clTraceTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         ADMIN PORTAL — TAB 1: FLOTTE CLIENTS SFAX & ACTIONS À DISTANCE
+         ================================================================== -->
+    <section id="view-admin-fleet" class="view">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Portail Administrateur DimaEnergy</div>
+          <h2>Supervision de la Flotte Batteries (Sfax)</h2>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="loadAdminOverview()">↻ Actualiser la flotte</button>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:1.25rem;">
+        <div class="card">
+          <div class="kpi-label">Clients Actifs</div>
+          <div class="kpi-val" id="adClients">0</div>
+          <div class="muted" style="font-size:0.78rem;">Objectif seuil : 27 sites</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">MRR Actuel</div>
+          <div class="kpi-val" style="color:var(--accent);" id="adMrr">0 DT</div>
+          <div class="muted" style="font-size:0.78rem;">Revenu mensuel récurrent HT</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Coupures / Approbations</div>
+          <div class="kpi-val" style="color:var(--amber);" id="adPending">0 / 0</div>
+          <div class="muted" style="font-size:0.78rem;">Sites en secours / Attente Turn-Off</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Surtensions Bloquées</div>
+          <div class="kpi-val" id="adSurges">0</div>
+          <div class="muted" style="font-size:0.78rem;">Sur l'ensemble de la flotte</div>
+        </div>
+      </div>
+
+      <div class="card tbl-wrap">
+        <h3 style="margin-bottom:0.8rem;">Clients abonnés &amp; Scénarios de test à distance</h3>
+        <table class="data-tbl">
+          <thead>
+            <tr>
+              <th>Établissement (Ville)</th><th>Pack / MRR</th><th>Statut Réseau</th><th>Batterie &amp; Charge</th><th>Contact</th><th>Actions Admin (Temps Réel)</th>
+            </tr>
+          </thead>
+          <tbody id="adClientsTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         ADMIN PORTAL — TAB 2: FACTURES & ENVOIS GLOBAUX
+         ================================================================== -->
+    <section id="view-admin-billing" class="view">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Facturation &amp; Dispatch</div>
+          <h2>Toutes les Factures &amp; Notifications Envoyées</h2>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card tbl-wrap">
+          <h3 style="margin-bottom:0.75rem;">📄 Factures émises</h3>
+          <table class="data-tbl">
+            <thead><tr><th>N°</th><th>Client</th><th>TTC</th><th>Statut</th><th>PDF</th></tr></thead>
+            <tbody id="adInvoicesTbody"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:0.75rem;">📩 Dernières notifications Email &amp; WhatsApp</h3>
+          <div id="adNotifsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         ADMIN PORTAL — TAB 3: TRAÇABILITÉ GLOBALE
+         ================================================================== -->
+    <section id="view-admin-trace" class="view">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Registre d'audit global</div>
+          <h2>Traçabilité Complète de la Plateforme</h2>
+        </div>
+        <a class="btn btn-primary btn-sm" href="/api/traceability/export">⬇ Exporter Audit Global (CSV)</a>
+      </div>
+      <div class="card tbl-wrap">
+        <table class="data-tbl">
+          <thead>
+            <tr><th>Date &amp; Heure</th><th>Client ID</th><th>Acteur (Rôle)</th><th>Événement</th><th>Canal</th><th>Résumé</th></tr>
+          </thead>
+          <tbody id="adTraceTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast-stack" id="toastStack"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

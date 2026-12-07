@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #07111F;
+  --color-charcoal: #101820;
+  --color-slate: #162231;
+  --color-light: #F5F7F4;
+  --color-energy: #B6F36B;
+  --color-mint: #78F0B0;
+  --color-muted: #89949C;
+  --color-forest: #0E5A36;
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #07111F;
+    color: #F5F7F4;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  section[id] {
+    scroll-margin-top: 5.5rem;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background-color: #07111F;
+    color: #F5F7F4;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hairline-dark {
+  border-color: rgba(245, 247, 244, 0.11);
+}
+
+.hairline-light {
+  border-color: rgba(7, 17, 31, 0.12);
+}
+
+.blueprint-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(245, 247, 244, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 247, 244, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.blueprint-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(7, 17, 31, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(7, 17, 31, 0.045) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.animate-energy-flow {
+  stroke-dasharray: 8 10;
+  animation: dash-flow 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-energy-flow {
+    animation: none;
+  }
+}
